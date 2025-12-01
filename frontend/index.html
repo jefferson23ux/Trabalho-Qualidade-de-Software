@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Notas Simples</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width:800px; margin:30px auto; padding:0 10px; }
+    h1 { color:#333; }
+    form { margin-bottom:20px; }
+    input, button, textarea { font-size:16px; padding:8px; }
+    ul { list-style:none; padding:0; }
+    li { background:#f5f5f5; margin-bottom:8px; padding:10px; border-radius:6px; display:flex; justify-content:space-between; align-items:center; }
+    .meta { font-size:12px; color:#666; }
+  </style>
+</head>
+<body>
+  <h1>Notas Simples</h1>
+  <form id="form">
+    <textarea id="text" rows="3" placeholder="Escreva uma nota..." required style="width:100%;"></textarea>
+    <div style="margin-top:8px;">
+      <button type="submit">Adicionar nota</button>
+    </div>
+  </form>
+  <ul id="notes"></ul>
+
+  <script>
+    const apiBase = window.location.origin.includes('file:') ? 'http://localhost:3000' : '';
+    async function fetchNotes() {
+      try {
+        const res = await fetch(apiBase + '/api/notes');
+        const notes = await res.json();
+        const ul = document.getElementById('notes');
+        ul.innerHTML = '';
+        notes.slice().reverse().forEach(n => {
+          const li = document.createElement('li');
+          li.innerHTML = '<div><div>' + escapeHtml(n.text) + '</div><div class="meta">' + new Date(n.createdAt).toLocaleString() + '</div></div>';
+          const btn = document.createElement('button');
+          btn.textContent = 'Excluir';
+          btn.onclick = async () => {
+            await fetch(apiBase + '/api/notes/' + n.id, { method: 'DELETE' });
+            fetchNotes();
+          };
+          li.appendChild(btn);
+          ul.appendChild(li);
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const text = document.getElementById('text').value.trim();
+      if (!text) return;
+      await fetch(apiBase + '/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      document.getElementById('text').value = '';
+      fetchNotes();
+    };
+
+    fetchNotes();
+  </script>
+</body>
+</html>
